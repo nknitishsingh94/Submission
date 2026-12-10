@@ -1,132 +1,107 @@
 import hashlib
 import json
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 
-@dataclass
 class Voter:
-    """Represents a registered voter."""
+    def __init__(self, voter_id, name):
+        self.voter_id = voter_id
+        self.name = name
+        self.has_voted = False
 
-    voter_id: str
-    name: str
-    has_voted: bool = False
 
-
-@dataclass
 class Candidate:
-    """Represents an election candidate."""
-
-    candidate_id: str
-    name: str
+    def __init__(self, candidate_id, name):
+        self.candidate_id = candidate_id
+        self.name = name
 
 
 class Block:
-    """Represents a single block in the voting blockchain."""
-
-    def __init__(
-        self,
-        index: int,
-        timestamp: str,
-        transactions: list[dict],
-        previous_hash: str,
-    ) -> None:
+    def __init__(self, index, timestamp, transactions, previous_hash):
         self.index = index
         self.timestamp = timestamp
         self.transactions = transactions
         self.previous_hash = previous_hash
         self.hash = self.calculate_hash()
 
-    def calculate_hash(self) -> str:
-        """Compute the SHA-256 hash of the block contents."""
-        block_data = {
-            "index": self.index,
-            "timestamp": self.timestamp,
-            "transactions": self.transactions,
-            "previous_hash": self.previous_hash,
-        }
-        encoded = json.dumps(block_data, sort_keys=True).encode("utf-8")
-        return hashlib.sha256(encoded).hexdigest()
+    def calculate_hash(self):
+        block_string = json.dumps(
+            {
+                "index": self.index,
+                "timestamp": self.timestamp,
+                "transactions": self.transactions,
+                "previous_hash": self.previous_hash,
+            },
+            sort_keys=True,
+        )
+        return hashlib.sha256(block_string.encode("utf-8")).hexdigest()
 
 
 class VotingBlockchain:
-    """Manages candidates, voters, vote casting, and blockchain validation."""
+    def __init__(self):
+        self.voters = {}
+        self.candidates = {}
+        self.chain = [self.create_genesis_block()]
 
-    GENESIS_PREV_HASH = "0" * 64
+    def create_genesis_block(self):
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        return Block(0, timestamp, [], "0" * 64)
 
-    def __init__(self) -> None:
-        self.candidates: dict[str, Candidate] = {}
-        self.voters: dict[str, Voter] = {}
-        self.chain: list[Block] = [self._create_genesis_block()]
-
-    @staticmethod
-    def _current_timestamp() -> str:
-        return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-
-    def _create_genesis_block(self) -> Block:
-        return Block(
-            index=0,
-            timestamp=self._current_timestamp(),
-            transactions=[],
-            previous_hash=self.GENESIS_PREV_HASH,
-        )
-
-    def add_candidate(self, candidate_id: str, name: str) -> tuple[bool, str]:
-        """Register a new candidate if the ID is unique and inputs are valid."""
+    def add_candidate(self, candidate_id, name):
         candidate_id = candidate_id.strip()
         name = name.strip()
 
-        if not candidate_id:
-            return False, "Candidate ID cannot be empty."
-        if not name:
-            return False, "Candidate name cannot be empty."
+        if not candidate_id or not name:
+            print("\nError: Candidate ID and Name cannot be empty.")
+            return False
+
         if candidate_id in self.candidates:
-            return False, f"Candidate ID '{candidate_id}' already exists."
+            print(f"\nError: Candidate ID '{candidate_id}' already exists.")
+            return False
 
-        self.candidates[candidate_id] = Candidate(
-            candidate_id=candidate_id,
-            name=name,
-        )
-        return True, f"Candidate '{name}' (ID: {candidate_id}) added successfully."
+        self.candidates[candidate_id] = Candidate(candidate_id, name)
+        print(f"\nCandidate '{name}' (ID: {candidate_id}) added successfully.")
+        return True
 
-    def add_voter(self, voter_id: str, name: str) -> tuple[bool, str]:
-        """Register a new voter if the ID is unique and inputs are valid."""
+    def add_voter(self, voter_id, name):
         voter_id = voter_id.strip()
         name = name.strip()
 
-        if not voter_id:
-            return False, "Voter ID cannot be empty."
-        if not name:
-            return False, "Voter name cannot be empty."
+        if not voter_id or not name:
+            print("\nError: Voter ID and Name cannot be empty.")
+            return False
+
         if voter_id in self.voters:
-            return False, f"Voter ID '{voter_id}' already exists."
+            print(f"\nError: Voter ID '{voter_id}' already exists.")
+            return False
 
-        self.voters[voter_id] = Voter(
-            voter_id=voter_id,
-            name=name,
-            has_voted=False,
-        )
-        return True, f"Voter '{name}' (ID: {voter_id}) added successfully."
+        self.voters[voter_id] = Voter(voter_id, name)
+        print(f"\nVoter '{name}' (ID: {voter_id}) added successfully.")
+        return True
 
-    def cast_vote(self, voter_id: str, candidate_id: str) -> tuple[bool, str]:
-        """Record a vote on a new block after validating voter and candidate."""
+    def cast_vote(self, voter_id, candidate_id):
         voter_id = voter_id.strip()
         candidate_id = candidate_id.strip()
 
         if not voter_id or not candidate_id:
-            return False, "Voter ID and Candidate ID cannot be empty."
+            print("\nError: Voter ID and Candidate ID cannot be empty.")
+            return False
 
-        voter = self.voters.get(voter_id)
-        if voter is None:
-            return False, f"Voter ID '{voter_id}' is not registered."
+        if voter_id not in self.voters:
+            print(f"\nError: Voter ID '{voter_id}' is not registered.")
+            return False
+
+        voter = self.voters[voter_id]
         if voter.has_voted:
-            return False, f"Voter '{voter.name}' (ID: {voter_id}) has already voted."
+            print(f"\nError: Voter '{voter.name}' (ID: {voter_id}) has already voted.")
+            return False
 
-        candidate = self.candidates.get(candidate_id)
-        if candidate is None:
-            return False, f"Candidate ID '{candidate_id}' does not exist."
+        if candidate_id not in self.candidates:
+            print(f"\nError: Candidate ID '{candidate_id}' does not exist.")
+            return False
 
-        timestamp = self._current_timestamp()
+        candidate = self.candidates[candidate_id]
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         transaction = {
             "voter_id": voter.voter_id,
             "candidate_id": candidate.candidate_id,
@@ -143,131 +118,132 @@ class VotingBlockchain:
 
         voter.has_voted = True
         self.chain.append(new_block)
-        return True, (
-            f"Vote cast successfully by '{voter.name}' for '{candidate.name}' "
-            f"(recorded in Block #{new_block.index})."
+        print(
+            f"\nVote cast successfully: {voter.name} -> {candidate.name} "
+            f"(Block #{new_block.index})."
         )
+        return True
 
-    def validate_chain(self) -> tuple[bool, str]:
-        """Verify block indices, hashes, and previous_hash links across the chain."""
+    def print_blockchain(self):
+        print("\n========== BLOCKCHAIN ==========")
+        for block in self.chain:
+            print(f"\nBlock #{block.index}")
+            print(f"Timestamp     : {block.timestamp}")
+            print(f"Previous Hash : {block.previous_hash}")
+            print(f"Block Hash    : {block.hash}")
+            print("Transactions  :")
+            if not block.transactions:
+                print("  (Genesis Block - No transactions)")
+            else:
+                for tx in block.transactions:
+                    print(
+                        f"  Voter ID: {tx['voter_id']} -> "
+                        f"Candidate ID: {tx['candidate_id']} "
+                        f"({tx['timestamp']})"
+                    )
+        print("\n================================")
+
+    def validate_chain(self):
         if not self.chain:
-            return False, "Blockchain is empty."
+            print("\nBlockchain is INVALID: Chain is empty.")
+            return False
 
-        for i, current in enumerate(self.chain):
+        seen_voters = set()
+
+        for i in range(len(self.chain)):
+            current = self.chain[i]
+
             if current.index != i:
-                return False, f"Invalid block index at position {i}."
+                print(f"\nBlockchain is INVALID: Block index mismatch at position {i}.")
+                return False
 
-            if i == 0 and current.previous_hash != self.GENESIS_PREV_HASH:
-                return False, "Genesis block has an invalid previous hash."
+            if i == 0:
+                if current.previous_hash != "0" * 64 or current.transactions:
+                    print("\nBlockchain is INVALID: Genesis block has been modified.")
+                    return False
+            else:
+                previous = self.chain[i - 1]
+                if current.previous_hash != previous.hash:
+                    print(
+                        f"\nBlockchain is INVALID: Block #{i} previous hash "
+                        f"does not match Block #{i - 1} hash."
+                    )
+                    return False
 
             if current.hash != current.calculate_hash():
-                return False, f"Block #{i} hash mismatch (data may be tampered)."
+                print(f"\nBlockchain is INVALID: Block #{i} hash is corrupted.")
+                return False
 
-            if i > 0 and current.previous_hash != self.chain[i - 1].hash:
-                return (
-                    False,
-                    f"Block #{i} previous hash does not match Block #{i - 1} hash.",
-                )
+            for tx in current.transactions:
+                vid = tx.get("voter_id")
+                if vid in seen_voters:
+                    print(f"\nBlockchain is INVALID: Duplicate vote found for '{vid}'.")
+                    return False
+                seen_voters.add(vid)
 
-        return True, f"Blockchain is valid ({len(self.chain)} block(s) verified)."
-
-    def print_blockchain(self) -> None:
-        """Display every block, its transactions, and its hashes."""
-        print("\n========== BLOCKCHAIN CONTENTS ==========")
-        for block in self.chain:
-            label = " (Genesis Block)" if block.index == 0 else ""
-            print(f"\nBlock #{block.index}{label}")
-            print(f"  Timestamp     : {block.timestamp}")
-            print(f"  Previous Hash : {block.previous_hash}")
-            print(f"  Block Hash    : {block.hash}")
-            print("  Transactions  :")
-            if not block.transactions:
-                print("    (None)")
-            else:
-                for idx, tx in enumerate(block.transactions, start=1):
-                    print(
-                        f"    {idx}. Voter ID: {tx['voter_id']} -> "
-                        f"Candidate ID: {tx['candidate_id']} "
-                        f"[{tx['timestamp']}]"
-                    )
-        print("\n=========================================")
+        print(f"\nBlockchain is VALID ({len(self.chain)} blocks verified).")
+        return True
 
 
-def handle_add_candidate(system: VotingBlockchain) -> None:
-    candidate_id = input("Enter Candidate ID: ")
-    name = input("Enter Candidate Name: ")
-    _, message = system.add_candidate(candidate_id, name)
-    print(f"\n{message}")
-
-
-def handle_add_voter(system: VotingBlockchain) -> None:
-    voter_id = input("Enter Voter ID: ")
-    name = input("Enter Voter Name: ")
-    _, message = system.add_voter(voter_id, name)
-    print(f"\n{message}")
-
-
-def handle_cast_vote(system: VotingBlockchain) -> None:
-    if not system.candidates:
-        print("\nNo candidates available. Please add candidates first.")
-        return
-    if not system.voters:
-        print("\nNo voters registered. Please add voters first.")
-        return
-
-    print("\nAvailable Candidates:")
-    for candidate in system.candidates.values():
-        print(f"  - ID: {candidate.candidate_id} | Name: {candidate.name}")
-
-    voter_id = input("\nEnter Voter ID: ")
-    candidate_id = input("Enter Candidate ID: ")
-    _, message = system.cast_vote(voter_id, candidate_id)
-    print(f"\n{message}")
-
-
-def handle_validate_chain(system: VotingBlockchain) -> None:
-    is_valid, message = system.validate_chain()
-    status = "VALID" if is_valid else "INVALID"
-    print(f"\nChain Status: {status} - {message}")
-
-
-def print_menu() -> None:
-    print("\n======================================")
-    print(" VOTING MANAGEMENT SYSTEM (BLOCKCHAIN)")
-    print("======================================")
-    print("1. Add Candidate")
-    print("2. Add Voter")
-    print("3. Cast Vote")
-    print("4. Print Blockchain")
-    print("5. Validate Chain")
-    print("6. Exit")
-    print("======================================")
-
-
-def main() -> None:
+def main():
     system = VotingBlockchain()
-    actions = {
-        "1": handle_add_candidate,
-        "2": handle_add_voter,
-        "3": handle_cast_vote,
-        "4": lambda s: s.print_blockchain(),
-        "5": handle_validate_chain,
-    }
 
     while True:
-        print_menu()
-        choice = input("Enter your choice (1-6): ").strip()
+        print("\n======================================")
+        print(" VOTING MANAGEMENT SYSTEM (BLOCKCHAIN)")
+        print("======================================")
+        print("1. Add Candidate")
+        print("2. Add Voter")
+        print("3. Cast Vote")
+        print("4. Print Blockchain")
+        print("5. Validate Chain")
+        print("6. Exit")
+        print("======================================")
 
-        if choice == "6":
+        try:
+            choice = input("Enter your choice (1-6): ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\nExiting program...")
+            break
+
+        if choice == "1":
+            candidate_id = input("Enter Candidate ID: ")
+            name = input("Enter Candidate Name: ")
+            system.add_candidate(candidate_id, name)
+
+        elif choice == "2":
+            voter_id = input("Enter Voter ID: ")
+            name = input("Enter Voter Name: ")
+            system.add_voter(voter_id, name)
+
+        elif choice == "3":
+            if not system.candidates:
+                print("\nError: No candidates available. Add candidates first.")
+                continue
+            if not system.voters:
+                print("\nError: No voters registered. Add voters first.")
+                continue
+
+            print("\nAvailable Candidates:")
+            for c in system.candidates.values():
+                print(f"  ID: {c.candidate_id} | Name: {c.name}")
+
+            voter_id = input("\nEnter Voter ID: ")
+            candidate_id = input("Enter Candidate ID: ")
+            system.cast_vote(voter_id, candidate_id)
+
+        elif choice == "4":
+            system.print_blockchain()
+
+        elif choice == "5":
+            system.validate_chain()
+
+        elif choice == "6":
             print("\nExiting Voting Management System. Goodbye!")
             break
 
-        action = actions.get(choice)
-        if action is None:
-            print("\nInvalid choice! Please select a number from 1 to 6.")
-            continue
-
-        action(system)
+        else:
+            print("\nInvalid choice! Please enter a number between 1 and 6.")
 
 
 if __name__ == "__main__":
