@@ -136,9 +136,21 @@ class VotingBlockchain:
                 print("  (Genesis Block - No transactions)")
             else:
                 for tx in block.transactions:
+                    voter_obj = self.voters.get(tx["voter_id"])
+                    cand_obj = self.candidates.get(tx["candidate_id"])
+                    voter_label = (
+                        f"{tx['voter_id']} ({voter_obj.name})"
+                        if voter_obj
+                        else tx["voter_id"]
+                    )
+                    cand_label = (
+                        f"{tx['candidate_id']} ({cand_obj.name})"
+                        if cand_obj
+                        else tx["candidate_id"]
+                    )
                     print(
-                        f"  Voter ID: {tx['voter_id']} -> "
-                        f"Candidate ID: {tx['candidate_id']} "
+                        f"  Voter: {voter_label} -> "
+                        f"Candidate: {cand_label} "
                         f"({tx['timestamp']})"
                     )
         print("\n================================")
@@ -192,8 +204,8 @@ def main():
         print("\n======================================")
         print(" VOTING MANAGEMENT SYSTEM (BLOCKCHAIN)")
         print("======================================")
-        print("1. Add Candidate")
-        print("2. Add Voter")
+        print("1. Add Candidate (Admin)")
+        print("2. Add Voter (Admin)")
         print("3. Cast Vote")
         print("4. Print Blockchain")
         print("5. Validate Chain")
