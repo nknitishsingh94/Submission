@@ -7,7 +7,8 @@ This repository contains two separate menu-driven Python console projects organi
 ```text
 ├── Assignment_1_Voting_Blockchain/
 │   ├── README.md
-│   └── voting_blockchain.py
+│   ├── voting_blockchain.py
+│   └── Screenshots/
 └── Assignment_2_Cryptography_and_Vehicle_Registration/
     ├── README.md
     ├── Assisment2.py
@@ -32,6 +33,23 @@ Folder: [`Assignment_1_Voting_Blockchain/`](Assignment_1_Voting_Blockchain/)
 cd Assignment_1_Voting_Blockchain
 python voting_blockchain.py
 ```
+
+### Project 1 Output Screenshots (`voting_blockchain.py`)
+
+#### 1. Add Candidate & Duplicate Validation
+![Add Candidate](Assignment_1_Voting_Blockchain/Screenshots/01_add_candidate.png)
+
+#### 2. Add Voter & Duplicate Validation
+![Add Voter](Assignment_1_Voting_Blockchain/Screenshots/02_add_voter.png)
+
+#### 3. Cast Vote & Double-Voting Validation
+![Cast Vote and Double Vote](Assignment_1_Voting_Blockchain/Screenshots/03_cast_vote_and_double_vote.png)
+
+#### 4. Print Blockchain Contents
+![Print Blockchain](Assignment_1_Voting_Blockchain/Screenshots/04_print_blockchain.png)
+
+#### 5. Validate Chain
+![Validate Chain](Assignment_1_Voting_Blockchain/Screenshots/05_validate_chain.png)
 
 ---
 

@@ -28,3 +28,20 @@ A menu-driven Python console application for managing candidates, voters, and vo
 ```bash
 python voting_blockchain.py
 ```
+
+## Output Screenshots
+
+### 1. Add Candidate & Duplicate Candidate Validation
+![Add Candidate](Screenshots/01_add_candidate.png)
+
+### 2. Add Voter & Duplicate Voter Validation
+![Add Voter](Screenshots/02_add_voter.png)
+
+### 3. Cast Vote & Double-Voting Validation
+![Cast Vote and Double Vote](Screenshots/03_cast_vote_and_double_vote.png)
+
+### 4. Print Blockchain Contents
+![Print Blockchain](Screenshots/04_print_blockchain.png)
+
+### 5. Validate Chain
+![Validate Chain](Screenshots/05_validate_chain.png)
